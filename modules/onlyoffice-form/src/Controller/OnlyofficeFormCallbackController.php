@@ -220,7 +220,7 @@ class OnlyofficeFormCallbackController extends ControllerBase {
       }
     }
 
-    $linkParameters = OnlyofficeUrlHelper::decodeLinkToken($key);
+    $linkParameters = OnlyofficeUrlHelper::decodeLinkToken('onlyoffice_form.callback', $key);
 
     if (!$linkParameters) {
       $this->getLogger('onlyoffice')->error('Invalid link key: @key.', ['@key' => $key]);

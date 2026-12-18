@@ -70,7 +70,7 @@ class OnlyofficeUrlHelper {
       $media->uuid(),
     ];
 
-    $key = static::createLinkToken($linkParameters);
+    $key = static::createLinkToken('onlyoffice.callback', $linkParameters);
 
     $url = Url::fromRoute('onlyoffice.callback', ['key' => $key])->setAbsolute()->toString();
 
@@ -85,7 +85,7 @@ class OnlyofficeUrlHelper {
       $media->uuid(),
     ];
 
-    $key = static::createLinkToken($linkParameters);
+    $key = static::createLinkToken('onlyoffice_form.callback', $linkParameters);
 
     $url = Url::fromRoute('onlyoffice_form.callback', ['key' => $key])->setAbsolute()->toString();
 
@@ -101,7 +101,7 @@ class OnlyofficeUrlHelper {
       \Drupal::currentUser()->getAccount()->id(),
     ];
 
-    $key = static::createLinkToken($linkParameters, self::LINK_LIFETIME);
+    $key = static::createLinkToken('onlyoffice.download', $linkParameters, self::LINK_LIFETIME);
 
     $url = Url::fromRoute('onlyoffice.download', ['key' => $key])->setAbsolute()->toString();
 
@@ -116,7 +116,7 @@ class OnlyofficeUrlHelper {
       'empty',
     ];
 
-    $key = static::createLinkToken($linkParameters, self::LINK_LIFETIME);
+    $key = static::createLinkToken('onlyoffice.empty_file', $linkParameters, self::LINK_LIFETIME);
 
     $url = Url::fromRoute('onlyoffice.empty_file', ['key' => $key])->setAbsolute()->toString();
 
@@ -211,9 +211,12 @@ class OnlyofficeUrlHelper {
 
   /**
    * Create the link token with the parameters, expiring after the lifetime.
+   *
+   * The route of the link is signed into the token, so that the key of one
+   * link is not accepted by another.
    */
-  public static function createLinkToken(array $parameters, ?int $lifetime = NULL) {
-    $payload = ['params' => $parameters];
+  public static function createLinkToken(string $route, array $parameters, ?int $lifetime = NULL) {
+    $payload = ['aud' => $route, 'params' => $parameters];
 
     if ($lifetime !== NULL) {
       $payload['exp'] = \Drupal::time()->getRequestTime() + $lifetime;
@@ -225,11 +228,15 @@ class OnlyofficeUrlHelper {
   /**
    * Return the parameters of the link token, or FALSE if it is not valid.
    */
-  public static function decodeLinkToken($token) {
+  public static function decodeLinkToken(string $route, $token) {
     try {
       $payload = JWT::decode((string) $token, new Key(static::getLinkSecret(), 'HS256'));
     }
     catch (\Throwable $e) {
+      return FALSE;
+    }
+
+    if (($payload->aud ?? NULL) !== $route) {
       return FALSE;
     }
 
