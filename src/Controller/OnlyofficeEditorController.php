@@ -252,16 +252,17 @@ class OnlyofficeEditorController extends ControllerBase {
     $edit_permission = $media->access("update", $user);
     $protect_permission = $this->config('onlyoffice.settings')->get('protection') === 'all'
       || $media->getOwnerId() == $user->id();
+    $documentKey = $this->documentHelper->getEditingKey($file);
 
     $editorConfig = $this->documentHelper->createEditorConfig(
           $editorType,
-          $this->documentHelper->getEditingKey($file),
+          $documentKey,
           $file->getFilename(),
           OnlyofficeUrlHelper::getDownloadFileUrl($file),
           $media->getOwner()->getDisplayName(),
           $this->dateFormatter->format($media->getCreatedTime(), 'short'),
           $edit_permission,
-          $edit_permission ? OnlyofficeUrlHelper::getCallbackUrl($media) : NULL,
+          $edit_permission ? OnlyofficeUrlHelper::getCallbackUrl($media, $documentKey) : NULL,
           $edit_permission && $can_edit && $mode == 'edit' ? 'edit' : 'view',
           $this->languageManager->getCurrentLanguage()->getId(),
           $user->id(),
