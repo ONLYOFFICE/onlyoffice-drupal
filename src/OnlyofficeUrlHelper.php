@@ -66,9 +66,12 @@ class OnlyofficeUrlHelper {
    * Return URL to callback for saving document.
    */
   public static function getCallbackUrl(Media $media) {
+    // The document key ties the link to the version being edited, so that it
+    // stops working once a new version is saved.
     $linkParameters = [
       $media->uuid(),
       \Drupal::currentUser()->id(),
+      OnlyofficeDocumentHelper::getEditingKey($media->get(OnlyofficeDocumentHelper::getSourceFieldName($media))->entity),
     ];
 
     $key = static::createLinkToken('onlyoffice.callback', $linkParameters);

@@ -200,7 +200,7 @@ class OnlyofficeCallbackController extends ControllerBase {
 
     $linkParameters = OnlyofficeUrlHelper::decodeLinkToken('onlyoffice.callback', $key);
 
-    if (!$linkParameters || count($linkParameters) !== 2) {
+    if (!$linkParameters || count($linkParameters) !== 3) {
       $this->getLogger('onlyoffice')->error('Invalid link key: @key.', ['@key' => $key]);
       return new JsonResponse(
         ['error' => 1, 'message' => 'Invalid link key: ' . $key . '.'],
@@ -236,6 +236,16 @@ class OnlyofficeCallbackController extends ControllerBase {
       '%label' => $media->label(),
       'link' => OnlyofficeUrlHelper::getEditorLink($media)->toString(),
     ];
+
+    $file = $media->get(OnlyofficeDocumentHelper::getSourceFieldName($media))->entity;
+
+    if (!$file || $linkParameters[2] !== OnlyofficeDocumentHelper::getEditingKey($file)) {
+      $this->getLogger('onlyoffice')->error('The link key of media @type %label is for another version of the document.', $context);
+      return new JsonResponse(
+        ['error' => 1, 'message' => 'The link key is for another version of the document.'],
+        400
+      );
+    }
 
     // The user is taken from the link key, not from the body, which is not
     // signed without a secret. Docs calls back with the callback URL of the
