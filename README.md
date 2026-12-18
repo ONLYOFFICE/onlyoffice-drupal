@@ -5,6 +5,7 @@ Contents of this file
 
  * Introduction
  * Requirements
+ * Compatibility
  * Installation
  * Configuration
  * Usage
@@ -48,6 +49,12 @@ composer require "firebase/php-jwt:^6.0 || ^7.0"
 Recent Composer versions refuse to install firebase/php-jwt 6.x because of a
 security advisory and install 7.x. Version 7.x requires the ONLYOFFICE Docs
 secret key to be at least 32 characters long.
+
+## Compatibility
+
+| Module version | Drupal       | ONLYOFFICE Docs |
+|----------------|--------------|-----------------|
+| [Unreleased]   | 10.3, 11, 12 | 6.1 and later   |
 
 ## Installation
 
