@@ -64,13 +64,18 @@ class OnlyofficeUrlHelper {
 
   /**
    * Return URL to callback for saving document.
+   *
+   * The document key ties the link to the version being edited, so that it
+   * stops working once a new version is saved.
    */
-  public static function getCallbackUrl(Media $media) {
+  public static function getCallbackUrl(Media $media, string $documentKey) {
     $linkParameters = [
       $media->uuid(),
+      \Drupal::currentUser()->id(),
+      $documentKey,
     ];
 
-    $key = static::createLinkToken($linkParameters);
+    $key = static::createLinkToken('onlyoffice.callback', $linkParameters);
 
     $url = Url::fromRoute('onlyoffice.callback', ['key' => $key])->setAbsolute()->toString();
 
@@ -83,9 +88,10 @@ class OnlyofficeUrlHelper {
   public static function getFormCallbackUrl(Media $media) {
     $linkParameters = [
       $media->uuid(),
+      \Drupal::currentUser()->id(),
     ];
 
-    $key = static::createLinkToken($linkParameters);
+    $key = static::createLinkToken('onlyoffice_form.callback', $linkParameters);
 
     $url = Url::fromRoute('onlyoffice_form.callback', ['key' => $key])->setAbsolute()->toString();
 
@@ -101,7 +107,7 @@ class OnlyofficeUrlHelper {
       \Drupal::currentUser()->getAccount()->id(),
     ];
 
-    $key = static::createLinkToken($linkParameters, self::LINK_LIFETIME);
+    $key = static::createLinkToken('onlyoffice.download', $linkParameters, self::LINK_LIFETIME);
 
     $url = Url::fromRoute('onlyoffice.download', ['key' => $key])->setAbsolute()->toString();
 
@@ -116,7 +122,7 @@ class OnlyofficeUrlHelper {
       'empty',
     ];
 
-    $key = static::createLinkToken($linkParameters, self::LINK_LIFETIME);
+    $key = static::createLinkToken('onlyoffice.empty_file', $linkParameters, self::LINK_LIFETIME);
 
     $url = Url::fromRoute('onlyoffice.empty_file', ['key' => $key])->setAbsolute()->toString();
 
@@ -133,36 +139,59 @@ class OnlyofficeUrlHelper {
   }
 
   /**
-   * Replace Document Server address in the URL with the internal address.
+   * Split the file URL Document Server gave into its path and query.
+   *
+   * The host is dropped, and the path of the Document Server address is
+   * removed from the front, for OnlyofficeDocumentService::getFile().
+   *
+   * @return array{path: string, query: string}
+   *   The path and the query of the file.
+   *
+   * @throws \UnexpectedValueException
+   *   When the path has dot segments.
    */
-  public static function replaceDocumentServerUrlToInternal(string $url) {
-    $from = rtrim((string) \Drupal::config('onlyoffice.settings')->get('doc_server_url'), '/');
-    $to = rtrim((string) static::getDocumentServerInternalUrl(), '/');
+  public static function splitFileUrl(string $url): array {
+    $parts = parse_url($url) ?: [];
+    $path = '/' . ltrim($parts['path'] ?? '', '/');
 
-    if ($from === '' || $from === $to) {
-      return $url;
+    if (static::hasDotSegments($path)) {
+      throw new \UnexpectedValueException('The file URL has dot segments: ' . $url);
     }
 
-    if (strncasecmp($url, $from . '/', strlen($from) + 1) === 0) {
-      $url = $to . substr($url, strlen($from));
+    // Docs may give its address with another host or scheme, for example
+    // behind a proxy, so only the path of the address is removed.
+    $options = \Drupal::config('onlyoffice.settings');
+
+    foreach ([$options->get('doc_server_url'), static::getDocumentServerInternalUrl()] as $base) {
+      $prefix = rtrim((string) parse_url((string) $base, PHP_URL_PATH), '/');
+
+      if ($prefix !== '' && ($path === $prefix || str_starts_with($path, $prefix . '/'))) {
+        $path = '/' . ltrim(substr($path, strlen($prefix)), '/');
+        break;
+      }
     }
 
-    return $url;
+    return ['path' => $path, 'query' => $parts['query'] ?? ''];
   }
 
   /**
    * Check that the URL is under the public Document Server address.
    */
   public static function isDocumentServerUrl(string $url): bool {
-    $path = rawurldecode((string) parse_url($url, PHP_URL_PATH));
-
-    if (preg_match('#(^|[/\\\\])\.{1,2}([/\\\\]|$)#', $path)) {
+    if (static::hasDotSegments((string) parse_url($url, PHP_URL_PATH))) {
       return FALSE;
     }
 
     $prefix = rtrim((string) \Drupal::config('onlyoffice.settings')->get('doc_server_url'), '/') . '/';
 
     return $prefix !== '/' && strncasecmp($url, $prefix, strlen($prefix)) === 0;
+  }
+
+  /**
+   * Check whether the URL path has "." or ".." segments, encoded or not.
+   */
+  private static function hasDotSegments(string $path): bool {
+    return (bool) preg_match('#(^|[/\\\\])\.{1,2}([/\\\\]|$)#', rawurldecode($path));
   }
 
   /**
@@ -211,9 +240,12 @@ class OnlyofficeUrlHelper {
 
   /**
    * Create the link token with the parameters, expiring after the lifetime.
+   *
+   * The route of the link is signed into the token, so that the key of one
+   * link is not accepted by another.
    */
-  public static function createLinkToken(array $parameters, ?int $lifetime = NULL) {
-    $payload = ['params' => $parameters];
+  public static function createLinkToken(string $route, array $parameters, ?int $lifetime = NULL) {
+    $payload = ['aud' => $route, 'params' => $parameters];
 
     if ($lifetime !== NULL) {
       $payload['exp'] = \Drupal::time()->getRequestTime() + $lifetime;
@@ -225,11 +257,15 @@ class OnlyofficeUrlHelper {
   /**
    * Return the parameters of the link token, or FALSE if it is not valid.
    */
-  public static function decodeLinkToken($token) {
+  public static function decodeLinkToken(string $route, $token) {
     try {
       $payload = JWT::decode((string) $token, new Key(static::getLinkSecret(), 'HS256'));
     }
     catch (\Throwable $e) {
+      return FALSE;
+    }
+
+    if (($payload->aud ?? NULL) !== $route) {
       return FALSE;
     }
 

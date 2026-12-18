@@ -198,9 +198,9 @@ class OnlyofficeCallbackController extends ControllerBase {
       }
     }
 
-    $linkParameters = OnlyofficeUrlHelper::decodeLinkToken($key);
+    $linkParameters = OnlyofficeUrlHelper::decodeLinkToken('onlyoffice.callback', $key);
 
-    if (!$linkParameters) {
+    if (!$linkParameters || count($linkParameters) !== 3) {
       $this->getLogger('onlyoffice')->error('Invalid link key: @key.', ['@key' => $key]);
       return new JsonResponse(
         ['error' => 1, 'message' => 'Invalid link key: ' . $key . '.'],
@@ -237,11 +237,20 @@ class OnlyofficeCallbackController extends ControllerBase {
       'link' => OnlyofficeUrlHelper::getEditorLink($media)->toString(),
     ];
 
-    // When saving, Docs puts the user who changed the document last first in
-    // "users"; "actions" holds the user who left the document.
-    $userId = $body->users[0] ?? $body->actions[0]->userid ?? NULL;
+    $file = $media->get(OnlyofficeDocumentHelper::getSourceFieldName($media))->entity;
 
-    $account = $userId !== NULL ? $this->userStorage->load($userId) : NULL;
+    if (!$file || $linkParameters[2] !== OnlyofficeDocumentHelper::getEditingKey($file)) {
+      $this->getLogger('onlyoffice')->error('The link key of media @type %label is for another version of the document.', $context);
+      return new JsonResponse(
+        ['error' => 1, 'message' => 'The link key is for another version of the document.'],
+        400
+      );
+    }
+
+    // The user is taken from the link key, not from the body, which is not
+    // signed without a secret. Docs calls back with the callback URL of the
+    // user who changed the document last.
+    $account = $this->userStorage->load($linkParameters[1]);
 
     if ($account) {
       $this->currentUser()->setAccount($account);
@@ -301,7 +310,8 @@ class OnlyofficeCallbackController extends ControllerBase {
     $newDestination = $directory . $separator . $file->getFilename();
 
     try {
-      $new_data = $this->documentService->download($download_url);
+      ['path' => $path, 'query' => $query] = OnlyofficeUrlHelper::splitFileUrl($download_url);
+      $new_data = $this->documentService->getFile($path, $query);
     }
     catch (\RuntimeException $e) {
       $new_data = NULL;

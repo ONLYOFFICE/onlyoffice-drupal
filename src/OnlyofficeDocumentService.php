@@ -141,7 +141,8 @@ class OnlyofficeDocumentService {
     }
 
     $convertedFileUrl = $this->convert(OnlyofficeUrlHelper::getEmptyFileUrl(), 'docx', 'docx', 'check_' . random_int(0, mt_getrandmax()));
-    $this->download($convertedFileUrl);
+    ['path' => $path, 'query' => $query] = OnlyofficeUrlHelper::splitFileUrl($convertedFileUrl);
+    $this->getFile($path, $query);
 
     return $version;
   }
@@ -250,13 +251,18 @@ class OnlyofficeDocumentService {
   }
 
   /**
-   * Download file from Document Server through its internal address.
+   * Get the file Document Server keeps, by the path and query it was given at.
+   *
+   * Only the internal address of Document Server is requested, so a forged
+   * callback can't make Drupal request another host.
+   *
+   * @see \Drupal\onlyoffice\OnlyofficeUrlHelper::splitFileUrl()
    *
    * @throws \RuntimeException
    *   When the request fails.
    */
-  public function download(string $url, array $options = []): string {
-    $url = OnlyofficeUrlHelper::replaceDocumentServerUrlToInternal($url);
+  public function getFile(string $path, string $query = '', array $options = []): string {
+    $url = rtrim(OnlyofficeUrlHelper::getDocumentServerInternalUrl(), '/') . $path . ($query !== '' ? '?' . $query : '');
 
     return $this->request('GET', $url, $options + ['timeout' => self::DOWNLOAD_TIMEOUT]);
   }

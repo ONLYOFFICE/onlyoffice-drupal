@@ -90,7 +90,7 @@ class OnlyofficeDownloadController extends ControllerBase {
       return $tokenError;
     }
 
-    $linkParameters = OnlyofficeUrlHelper::decodeLinkToken($key);
+    $linkParameters = OnlyofficeUrlHelper::decodeLinkToken('onlyoffice.download', $key);
 
     if (!$linkParameters || count($linkParameters) !== 2) {
       $this->getLogger('onlyoffice')->error('Invalid link key: @key.', ['@key' => $key]);
@@ -169,7 +169,7 @@ class OnlyofficeDownloadController extends ControllerBase {
       return $tokenError;
     }
 
-    $linkParameters = OnlyofficeUrlHelper::decodeLinkToken($key);
+    $linkParameters = OnlyofficeUrlHelper::decodeLinkToken('onlyoffice.empty_file', $key);
 
     if (!$linkParameters || $linkParameters[0] !== 'empty') {
       $this->getLogger('onlyoffice')->error('Invalid link key: @key.', ['@key' => $key]);

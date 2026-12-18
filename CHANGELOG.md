@@ -14,6 +14,7 @@
 - fixed the missing configuration schema of the preview formatter, the ONLYOFFICE PDF form media source and the ONLYOFFICE form field
 - fixed the blank editor page for an unsupported file format: it shows the error message instead
 - fixed the untranslated and mistranslated strings, and the description of the ONLYOFFICE Connector permission
+- fixed forged callbacks when the ONLYOFFICE Docs secret key is not set: a link key is accepted only by its own link, the callback acts as the user who opened the editor, and files are downloaded only from the ONLYOFFICE Docs address in the settings
 
 ## Added
 - addresses for internal requests between Drupal and ONLYOFFICE Docs in the advanced server settings
