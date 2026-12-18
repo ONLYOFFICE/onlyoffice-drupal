@@ -68,6 +68,7 @@ class OnlyofficeUrlHelper {
   public static function getCallbackUrl(Media $media) {
     $linkParameters = [
       $media->uuid(),
+      \Drupal::currentUser()->id(),
     ];
 
     $key = static::createLinkToken('onlyoffice.callback', $linkParameters);
@@ -83,6 +84,7 @@ class OnlyofficeUrlHelper {
   public static function getFormCallbackUrl(Media $media) {
     $linkParameters = [
       $media->uuid(),
+      \Drupal::currentUser()->id(),
     ];
 
     $key = static::createLinkToken('onlyoffice_form.callback', $linkParameters);

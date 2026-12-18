@@ -222,7 +222,7 @@ class OnlyofficeFormCallbackController extends ControllerBase {
 
     $linkParameters = OnlyofficeUrlHelper::decodeLinkToken('onlyoffice_form.callback', $key);
 
-    if (!$linkParameters) {
+    if (!$linkParameters || count($linkParameters) !== 2) {
       $this->getLogger('onlyoffice')->error('Invalid link key: @key.', ['@key' => $key]);
       return new JsonResponse(
         ['error' => 1, 'message' => 'Invalid link key: ' . $key . '.'],
@@ -259,9 +259,10 @@ class OnlyofficeFormCallbackController extends ControllerBase {
       'link' => OnlyofficeUrlHelper::getEditorLink($media)->toString(),
     ];
 
-    $userId = $body->actions[0]->userid ?? NULL;
-
-    $account = $userId !== NULL ? $this->userStorage->load($userId) : NULL;
+    // The user is taken from the link key, not from the body, which is not
+    // signed without a secret. Docs calls back with the callback URL of the
+    // user who submitted the form.
+    $account = $this->userStorage->load($linkParameters[1]);
 
     // We can't directly set the account on the current user service
     // Instead, we'll use the account for operations but keep track of it.
