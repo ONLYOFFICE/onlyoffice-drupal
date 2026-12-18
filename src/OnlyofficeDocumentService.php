@@ -135,8 +135,8 @@ class OnlyofficeDocumentService {
       throw new \RuntimeException(self::ERROR_MESSAGE);
     }
 
-    $versionF = floatval($version);
-    if ($versionF > 0.0 && $versionF <= 6.0) {
+    // 8.2 added the /command address, 8.3 the submitForm object of PDF forms.
+    if (version_compare($version, '8.3', '<')) {
       throw new \RuntimeException('Not supported version');
     }
 

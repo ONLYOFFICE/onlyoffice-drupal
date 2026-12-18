@@ -54,7 +54,7 @@ secret key to be at least 32 characters long.
 
 | Module version | Drupal       | ONLYOFFICE Docs |
 |----------------|--------------|-----------------|
-| [Unreleased]   | 10.3, 11, 12 | 6.1 and later   |
+| [Unreleased]   | 10.3, 11, 12 | 8.3 and later   |
 
 ## Installation
 
