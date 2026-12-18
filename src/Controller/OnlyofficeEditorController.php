@@ -379,7 +379,8 @@ class OnlyofficeEditorController extends ControllerBase {
     $size = 0;
 
     try {
-      $content = $this->documentService->download($url, [
+      ['path' => $path, 'query' => $query] = OnlyofficeUrlHelper::splitFileUrl($url);
+      $content = $this->documentService->getFile($path, $query, [
         'allow_redirects' => FALSE,
         'on_headers' => function (ResponseInterface $response) use (&$size, $maxFilesize) {
           if ($response->getStatusCode() >= 300) {

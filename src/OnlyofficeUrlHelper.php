@@ -133,36 +133,59 @@ class OnlyofficeUrlHelper {
   }
 
   /**
-   * Replace Document Server address in the URL with the internal address.
+   * Split the file URL Document Server gave into its path and query.
+   *
+   * The host is dropped, and the path of the Document Server address is
+   * removed from the front, for OnlyofficeDocumentService::getFile().
+   *
+   * @return array{path: string, query: string}
+   *   The path and the query of the file.
+   *
+   * @throws \UnexpectedValueException
+   *   When the path has dot segments.
    */
-  public static function replaceDocumentServerUrlToInternal(string $url) {
-    $from = rtrim((string) \Drupal::config('onlyoffice.settings')->get('doc_server_url'), '/');
-    $to = rtrim((string) static::getDocumentServerInternalUrl(), '/');
+  public static function splitFileUrl(string $url): array {
+    $parts = parse_url($url) ?: [];
+    $path = '/' . ltrim($parts['path'] ?? '', '/');
 
-    if ($from === '' || $from === $to) {
-      return $url;
+    if (static::hasDotSegments($path)) {
+      throw new \UnexpectedValueException('The file URL has dot segments: ' . $url);
     }
 
-    if (strncasecmp($url, $from . '/', strlen($from) + 1) === 0) {
-      $url = $to . substr($url, strlen($from));
+    // Docs may give its address with another host or scheme, for example
+    // behind a proxy, so only the path of the address is removed.
+    $options = \Drupal::config('onlyoffice.settings');
+
+    foreach ([$options->get('doc_server_url'), static::getDocumentServerInternalUrl()] as $base) {
+      $prefix = rtrim((string) parse_url((string) $base, PHP_URL_PATH), '/');
+
+      if ($prefix !== '' && ($path === $prefix || str_starts_with($path, $prefix . '/'))) {
+        $path = '/' . ltrim(substr($path, strlen($prefix)), '/');
+        break;
+      }
     }
 
-    return $url;
+    return ['path' => $path, 'query' => $parts['query'] ?? ''];
   }
 
   /**
    * Check that the URL is under the public Document Server address.
    */
   public static function isDocumentServerUrl(string $url): bool {
-    $path = rawurldecode((string) parse_url($url, PHP_URL_PATH));
-
-    if (preg_match('#(^|[/\\\\])\.{1,2}([/\\\\]|$)#', $path)) {
+    if (static::hasDotSegments((string) parse_url($url, PHP_URL_PATH))) {
       return FALSE;
     }
 
     $prefix = rtrim((string) \Drupal::config('onlyoffice.settings')->get('doc_server_url'), '/') . '/';
 
     return $prefix !== '/' && strncasecmp($url, $prefix, strlen($prefix)) === 0;
+  }
+
+  /**
+   * Check whether the URL path has "." or ".." segments, encoded or not.
+   */
+  private static function hasDotSegments(string $path): bool {
+    return (bool) preg_match('#(^|[/\\\\])\.{1,2}([/\\\\]|$)#', rawurldecode($path));
   }
 
   /**

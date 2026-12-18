@@ -309,7 +309,8 @@ class OnlyofficeFormCallbackController extends ControllerBase {
     $media_name = $media->label();
 
     try {
-      $new_data = $this->documentService->download($download_url);
+      ['path' => $path, 'query' => $query] = OnlyofficeUrlHelper::splitFileUrl($download_url);
+      $new_data = $this->documentService->getFile($path, $query);
     }
     catch (\RuntimeException $e) {
       $new_data = NULL;
