@@ -35,7 +35,6 @@ use Drupal\onlyoffice\OnlyofficeDocumentHelper;
 use Drupal\onlyoffice\OnlyofficeDocumentService;
 use Drupal\onlyoffice\OnlyofficeUrlHelper;
 use Drupal\user\Entity\User;
-use Drupal\user\UserStorageInterface;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -48,13 +47,6 @@ use Symfony\Component\HttpFoundation\Request;
 class OnlyofficeCallbackController extends ControllerBase {
 
   use OnlyofficeCallbackTrait;
-
-  /**
-   * The user storage.
-   *
-   * @var \Drupal\user\Entity\UserStorageInterface
-   */
-  protected $userStorage;
 
   /**
    * The entity repository.
@@ -94,8 +86,6 @@ class OnlyofficeCallbackController extends ControllerBase {
   /**
    * Constructs a OnlyofficeCallbackController object.
    *
-   * @param \Drupal\user\Entity\UserStorageInterface $user_storage
-   *   The user storage.
    * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
    *   The entity repository.
    * @param \Drupal\Core\File\FileSystemInterface $file_system
@@ -108,14 +98,12 @@ class OnlyofficeCallbackController extends ControllerBase {
    *   The file repository.
    */
   public function __construct(
-    UserStorageInterface $user_storage,
     EntityRepositoryInterface $entity_repository,
     FileSystemInterface $file_system,
     TimeInterface $time,
     OnlyofficeDocumentService $document_service,
     FileRepositoryInterface $file_repository,
   ) {
-    $this->userStorage = $user_storage;
     $this->entityRepository = $entity_repository;
     $this->fileSystem = $file_system;
     $this->time = $time;
@@ -128,7 +116,6 @@ class OnlyofficeCallbackController extends ControllerBase {
    */
   public static function create(ContainerInterface $container) {
     return new static(
-          $container->get('entity_type.manager')->getStorage('user'),
           $container->get('entity.repository'),
           $container->get('file_system'),
           $container->get('datetime.time'),
@@ -250,7 +237,7 @@ class OnlyofficeCallbackController extends ControllerBase {
     // The user is taken from the link key, not from the body, which is not
     // signed without a secret. Docs calls back with the callback URL of the
     // user who changed the document last.
-    $account = $this->userStorage->load($linkParameters[1]);
+    $account = $this->entityTypeManager()->getStorage('user')->load($linkParameters[1]);
 
     if ($account) {
       $this->currentUser()->setAccount($account);
