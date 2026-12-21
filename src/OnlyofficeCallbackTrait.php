@@ -21,6 +21,8 @@ namespace Drupal\onlyoffice;
  * 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+use Drupal\Core\Entity\EntityStorageException;
+use Drupal\file\FileInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
@@ -74,6 +76,21 @@ trait OnlyofficeCallbackTrait {
     }
 
     return $data;
+  }
+
+  /**
+   * Deletes the file written for a save that failed afterwards.
+   */
+  protected function deleteFileOfFailedSave(FileInterface $file): void {
+    try {
+      $file->delete();
+    }
+    catch (EntityStorageException $e) {
+      $this->getLogger('onlyoffice')->error('Failed to delete the file @uri left by a failed save: @message', [
+        '@uri' => $file->getFileUri(),
+        '@message' => $e->getMessage(),
+      ]);
+    }
   }
 
 }

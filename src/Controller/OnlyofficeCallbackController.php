@@ -325,15 +325,7 @@ class OnlyofficeCallbackController extends ControllerBase {
       $this->getLogger('onlyoffice')->error('Failed to save media @type %label: @message', $context + ['@message' => $e->getMessage()]);
 
       // Docs retries the callback, which writes the file again.
-      try {
-        $newFile->delete();
-      }
-      catch (EntityStorageException $e) {
-        $this->getLogger('onlyoffice')->error('Failed to delete the file @uri left by the failed save: @message', [
-          '@uri' => $newFile->getFileUri(),
-          '@message' => $e->getMessage(),
-        ]);
-      }
+      $this->deleteFileOfFailedSave($newFile);
 
       return new JsonResponse(['error' => 1, 'message' => 'Failed to save the document.'], 500);
     }

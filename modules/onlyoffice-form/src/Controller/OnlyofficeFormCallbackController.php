@@ -341,15 +341,7 @@ class OnlyofficeFormCallbackController extends ControllerBase {
     catch (EntityStorageException $e) {
       $this->getLogger('onlyoffice_form')->error('Failed to save the form submission for media @type %label: @message', $context + ['@message' => $e->getMessage()]);
 
-      try {
-        $newFile->delete();
-      }
-      catch (EntityStorageException $e) {
-        $this->getLogger('onlyoffice_form')->error('Failed to delete the file @uri left by the failed submission: @message', [
-          '@uri' => $newFile->getFileUri(),
-          '@message' => $e->getMessage(),
-        ]);
-      }
+      $this->deleteFileOfFailedSave($newFile);
 
       return new JsonResponse(['error' => 1, 'message' => 'Failed to save the form submission.'], 500);
     }
