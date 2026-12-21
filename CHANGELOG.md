@@ -17,7 +17,8 @@
 - fixed forged callbacks when the ONLYOFFICE Docs secret key is not set: a link key is accepted only by its own link, the callback acts as the user who opened the editor, and files are downloaded only from the ONLYOFFICE Docs address in the settings
 - fixed the document downloaded by ONLYOFFICE Docs allowed in shared caches: it is served with the access of the user who opened the editor
 - fixed joining the editing session of a document when the ONLYOFFICE Docs secret key is not set: the document key was built from the file and its change time, and the preview on public pages revealed the key of the editor; the key is now signed with the site secret
-- fixed the callback answering 400 when Drupal failed to download the saved document or the submitted form from ONLYOFFICE Docs, which ONLYOFFICE Docs does not retry; it now answers 5xx to the failures worth retrying, and removes the written file when the media or the submission fails to save
+- fixed the callback answering 400 when Drupal failed to download the saved document from ONLYOFFICE Docs, which ONLYOFFICE Docs does not retry: the changes waited in ONLYOFFICE Docs until the document was opened again; it now answers 5xx, so ONLYOFFICE Docs retries the save
+- fixed the file left in the file system, and the error page returned to ONLYOFFICE Docs, when saving the media or the form submission fails
 - the "View in ONLYOFFICE" and "Edit in ONLYOFFICE" operations pass their cacheability to Drupal 11.3 and later, so cached operation links follow the user's access to the media
 
 ## Added
