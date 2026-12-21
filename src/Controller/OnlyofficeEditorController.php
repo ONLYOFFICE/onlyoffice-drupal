@@ -23,6 +23,7 @@ namespace Drupal\onlyoffice\Controller;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Component\Render\PlainTextOutput;
+use Drupal\Component\Serialization\Json;
 use Drupal\Component\Utility\Bytes;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Datetime\DateFormatterInterface;
@@ -47,6 +48,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -222,6 +224,10 @@ class OnlyofficeEditorController extends ControllerBase {
     $response = new Response();
     $response->setContent($html);
 
+    if (isset($build['page']['#error'])) {
+      $response->setStatusCode(415);
+    }
+
     return $response;
   }
 
@@ -229,13 +235,22 @@ class OnlyofficeEditorController extends ControllerBase {
    * Method for generating configuration for document editor service.
    */
   private function getDocumentConfig($editorType, Media $media, $mode) {
+    $file = $media->get(OnlyofficeDocumentHelper::getSourceFieldName($media))->entity;
+
+    if (!$file) {
+      $this->getLogger('onlyoffice')->error(
+        'Media @type %label has no file.',
+        ['@type' => $media->bundle(), '%label' => $media->label()]
+      );
+      throw new NotFoundHttpException();
+    }
+
     $context = [
       '@type' => $media->bundle(),
       '%label' => $media->label(),
       'link' => OnlyofficeUrlHelper::getEditorLink($media)->toString(),
     ];
 
-    $file = $media->get(OnlyofficeDocumentHelper::getSourceFieldName($media))->entity;
     $extension = OnlyofficeDocumentHelper::getExtension($file->getFilename());
     $documentType = OnlyofficeDocumentHelper::getDocumentType($extension);
 
@@ -276,7 +291,7 @@ class OnlyofficeEditorController extends ControllerBase {
     $this->getLogger('onlyoffice')->debug('Generated config for media @type %label: <br><pre><code>' . print_r($editorConfig, TRUE) . '</code></pre>', $context);
 
     $build = [
-      '#config' => json_encode($editorConfig),
+      '#config' => Json::encode($editorConfig),
       '#filename' => $file->getFilename(),
       '#favicon_path' => '/' . $this->extensionListModule->getPath('onlyoffice') . '/images/' . $documentType . '.ico',
       '#doc_server_url' => $this->config('onlyoffice.settings')->get('doc_server_url') . OnlyofficeAppConfig::getDocServiceApiUrl(),
