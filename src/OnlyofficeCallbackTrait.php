@@ -41,4 +41,39 @@ trait OnlyofficeCallbackTrait {
     return new JsonResponse(['error' => 0], 200);
   }
 
+  /**
+   * Downloads the file Docs gave in the callback.
+   *
+   * Uses the document service of the controller.
+   *
+   * @return string|\Symfony\Component\HttpFoundation\JsonResponse
+   *   The file content, or the error response for Docs.
+   */
+  protected function downloadFromDocs(string $url, array $context): string|JsonResponse {
+    try {
+      ['path' => $path, 'query' => $query] = OnlyofficeUrlHelper::splitFileUrl($url);
+    }
+    catch (\UnexpectedValueException $e) {
+      $this->getLogger('onlyoffice')->error('Invalid file URL @url when saving media @type %label.', $context + ['@url' => $url]);
+      return new JsonResponse(['error' => 1, 'message' => 'Invalid file URL.'], 400);
+    }
+
+    try {
+      $data = $this->documentService->getFile($path, $query);
+    }
+    catch (\RuntimeException $e) {
+      $data = '';
+    }
+
+    if ($data === '') {
+      $this->getLogger('onlyoffice')->error('Error download file from @url.', ['@url' => $url]);
+
+      // Docs retries the callback only on 429 and 5xx, so a 4xx would lose
+      // the changes on a transient failure.
+      return new JsonResponse(['error' => 1, 'message' => 'Error download file from ' . $url], 502);
+    }
+
+    return $data;
+  }
+
 }
