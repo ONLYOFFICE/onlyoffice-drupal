@@ -118,7 +118,7 @@ class SettingsForm extends ConfigFormBase {
         'title' => [
           '#type' => 'html_tag',
           '#tag' => 'h3',
-          '#value' => $this->t('ONLYOFFICE Docs Cloud'),
+          '#value' => $this->t('ONLYOFFICE Docs Connect'),
           '#attributes' => ['class' => ['onlyoffice-banner__title']],
         ],
         'description' => [
@@ -131,7 +131,7 @@ class SettingsForm extends ConfigFormBase {
       'link' => [
         '#type' => 'link',
         '#title' => $this->t('Get Now'),
-        '#url' => DrupalUrl::fromUri('https://www.onlyoffice.com/docs-registration.aspx?referer=drupal'),
+        '#url' => DrupalUrl::fromUri('https://www.onlyoffice.com/signup?referer=drupal'),
         '#attributes' => [
           'class' => ['onlyoffice-banner__link'],
           'target' => '_blank',

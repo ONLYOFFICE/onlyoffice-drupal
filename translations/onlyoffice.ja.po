@@ -45,8 +45,8 @@ msgstr "詳細を見る"
 msgid "Suggest a feature"
 msgstr "機能を提案"
 
-msgid "ONLYOFFICE Docs Cloud"
-msgstr "ONLYOFFICE Docs Cloud"
+msgid "ONLYOFFICE Docs Connect"
+msgstr "ONLYOFFICE Docs Connect"
 
 msgid "Easily launch the editors in the cloud without downloading and installation"
 msgstr "ダウンロードやインストールをすることなく、クラウド上で簡単にエディタを起動することができます"

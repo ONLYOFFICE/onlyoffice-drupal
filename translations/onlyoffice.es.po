@@ -45,8 +45,8 @@ msgstr "Más información"
 msgid "Suggest a feature"
 msgstr "Sugerir una función"
 
-msgid "ONLYOFFICE Docs Cloud"
-msgstr "ONLYOFFICE Docs Cloud"
+msgid "ONLYOFFICE Docs Connect"
+msgstr "ONLYOFFICE Docs Connect"
 
 msgid "Easily launch the editors in the cloud without downloading and installation"
 msgstr "Inicie fácilmente los editores en la nube sin tener que descargarlos ni instalarlos"
