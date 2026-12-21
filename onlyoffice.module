@@ -24,6 +24,7 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Hook\Attribute\LegacyHook;
 use Drupal\Core\Routing\RouteMatchInterface;
@@ -49,8 +50,8 @@ function onlyoffice_theme(array $existing, string $type, string $theme, string $
  * Implements hook_entity_operation().
  */
 #[LegacyHook]
-function onlyoffice_entity_operation(EntityInterface $entity): array {
-  return \Drupal::service(OnlyofficeHooks::class)->entityOperation($entity);
+function onlyoffice_entity_operation(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL): array {
+  return \Drupal::service(OnlyofficeHooks::class)->entityOperation($entity, $cacheability);
 }
 
 /**
