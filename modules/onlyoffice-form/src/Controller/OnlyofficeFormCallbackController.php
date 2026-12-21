@@ -336,7 +336,7 @@ class OnlyofficeFormCallbackController extends ControllerBase {
       $submission->save();
     }
     catch (EntityStorageException $e) {
-      $this->getLogger('onlyoffice_form')->error('Failed to save the form submission for media @type %label: @message', $context + ['@message' => $e->getMessage()]);
+      $this->getLogger('onlyoffice')->error('Failed to save the form submission for media @type %label: @message', $context + ['@message' => $e->getMessage()]);
 
       $this->deleteFileOfFailedSave($newFile);
 
