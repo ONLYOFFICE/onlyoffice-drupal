@@ -27,6 +27,7 @@ use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\onlyoffice\OnlyofficeAppConfig;
 use Drupal\onlyoffice\OnlyofficeDocumentHelper;
 use Drupal\onlyoffice\OnlyofficeUrlHelper;
+use Drupal\user\Entity\User;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -99,7 +100,7 @@ class OnlyofficeDownloadController extends ControllerBase {
     }
 
     $account = $this->entityTypeManager()->getStorage('user')->load($userId);
-    $this->currentUser()->setAccount($account);
+    $this->currentUser()->setAccount($account ?? User::getAnonymousUser());
 
     /** @var \Drupal\file\Entity\File $file */
     $file = $this->entityRepository->loadEntityByUuid('file', $uuid);
@@ -123,7 +124,7 @@ class OnlyofficeDownloadController extends ControllerBase {
       return new JsonResponse(
         [
           'error' => 1,
-          'message' => 'Denied access to view' . $file->bundle() . ' ' . $file->label(),
+          'message' => 'Denied access to view ' . $file->bundle() . ' ' . $file->label(),
         ],
         403
       );

@@ -20,6 +20,7 @@
 - fixed the callback answering 400 when Drupal failed to download the saved document from ONLYOFFICE Docs, which ONLYOFFICE Docs does not retry: the changes waited in ONLYOFFICE Docs until the document was opened again; it now answers 5xx, so ONLYOFFICE Docs retries the save
 - fixed the editor page answering 500 for media without a file and 200 for an unsupported file format: it answers 404
 - fixed the editor config on the editor page and the form submission page not escaped for HTML: a file name with `<!--<script` broke the page script
+- fixed the download for ONLYOFFICE Docs answering 500 when the user who opened the editor has been deleted: the file is downloaded with the access of an anonymous user
 - fixed the file left in the file system, and the error page returned to ONLYOFFICE Docs, when saving the media or the form submission fails
 - the "View in ONLYOFFICE" and "Edit in ONLYOFFICE" operations pass their cacheability to Drupal 11.3 and later, so cached operation links follow the user's access to the media
 
