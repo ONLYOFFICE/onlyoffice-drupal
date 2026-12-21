@@ -21,6 +21,7 @@ namespace Drupal\onlyoffice_form\Controller;
  * 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+use Drupal\Component\Serialization\Json;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -282,7 +283,7 @@ class OnlyofficeFormSubmissionController extends ControllerBase {
       '#title' => $this->t('View Submission: @filename', ['@filename' => $file->getFilename()]),
       'page' => [
         '#theme' => 'onlyoffice_editor',
-        '#config' => json_encode($editorConfig),
+        '#config' => Json::encode($editorConfig),
         '#filename' => $file->getFilename(),
         '#favicon_path' => '/' . $this->extensionListModule->getPath('onlyoffice') . '/images/' . $documentType . '.ico',
         '#doc_server_url' => $this->config('onlyoffice.settings')->get('doc_server_url') . OnlyofficeAppConfig::getDocServiceApiUrl(),
