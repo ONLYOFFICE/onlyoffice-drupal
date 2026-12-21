@@ -25,6 +25,7 @@ use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityRepositoryInterface;
+use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\file\FileRepositoryInterface;
 use Drupal\media\Entity\Media;
@@ -290,40 +291,44 @@ class OnlyofficeCallbackController extends ControllerBase {
       );
     }
 
+    $new_data = $this->downloadFromDocs($download_url, $context);
+
+    if ($new_data instanceof JsonResponse) {
+      return $new_data;
+    }
+
     $file = $media->get(OnlyofficeDocumentHelper::getSourceFieldName($media))->entity;
 
     $directory = $this->fileSystem->dirname($file->getFileUri());
     $separator = substr($directory, -1) == '/' ? '' : '/';
     $newDestination = $directory . $separator . $file->getFilename();
 
+    $newFile = $this->writeFileOfSave($new_data, $newDestination, $context);
+
+    if ($newFile instanceof JsonResponse) {
+      return $newFile;
+    }
+
+    $media->set(OnlyofficeDocumentHelper::getSourceFieldName($media), $newFile);
+    $media->setNewRevision();
+    $media->setRevisionUser($this->currentUser()->getAccount());
+    $media->setRevisionCreationTime($this->time->getRequestTime());
+    $media->setRevisionLogMessage('');
+
     try {
-      ['path' => $path, 'query' => $query] = OnlyofficeUrlHelper::splitFileUrl($download_url);
-      $new_data = $this->documentService->getFile($path, $query);
-    }
-    catch (\RuntimeException $e) {
-      $new_data = NULL;
-    }
-
-    if ($new_data) {
-      $newFile = $this->fileRepository->writeData($new_data, $newDestination);
-
-      $media->set(OnlyofficeDocumentHelper::getSourceFieldName($media), $newFile);
-      $media->setNewRevision();
-      $media->setRevisionUser($this->currentUser()->getAccount());
-      $media->setRevisionCreationTime($this->time->getRequestTime());
-      $media->setRevisionLogMessage('');
       $media->save();
+    }
+    catch (EntityStorageException $e) {
+      $this->getLogger('onlyoffice')->error('Failed to save media @type %label: @message', $context + ['@message' => $e->getMessage()]);
 
-      $this->getLogger('onlyoffice')->notice('Media @type %label was successfully saved.', $context);
-      return new JsonResponse(['error' => 0], 200);
+      // Docs retries the callback, which writes the file again.
+      $this->deleteFileOfFailedSave($newFile);
+
+      return new JsonResponse(['error' => 1, 'message' => 'Failed to save the document.'], 500);
     }
-    else {
-      $this->getLogger('onlyoffice')->error('Error download file from @url.', ['@url' => $download_url]);
-      return new JsonResponse(
-        ['error' => 1, 'message' => 'Error download file from ' . $download_url],
-        400
-      );
-    }
+
+    $this->getLogger('onlyoffice')->notice('Media @type %label was successfully saved.', $context);
+    return new JsonResponse(['error' => 0], 200);
   }
 
 }

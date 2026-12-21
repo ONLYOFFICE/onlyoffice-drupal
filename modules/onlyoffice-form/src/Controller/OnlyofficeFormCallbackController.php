@@ -25,6 +25,7 @@ use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityRepositoryInterface;
+use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\StreamWrapper\StreamWrapperManager;
 use Drupal\Core\TempStore\SharedTempStoreFactory;
@@ -296,66 +297,68 @@ class OnlyofficeFormCallbackController extends ControllerBase {
     $file_extension = pathinfo($file->getFilename(), PATHINFO_EXTENSION);
     $media_name = $media->label();
 
+    $new_data = $this->downloadFromDocs($download_url, $context);
+
+    if ($new_data instanceof JsonResponse) {
+      return $new_data;
+    }
+
+    // Create a dedicated directory for this media's submissions.
+    $media_uuid = $media->uuid();
+    // Submissions are stored in the same file system as the form.
+    $submission_directory = StreamWrapperManager::getScheme($file->getFileUri()) . '://onlyoffice_forms/submissions/' . $media_uuid;
+    $this->fileSystem->prepareDirectory($submission_directory, FileSystemInterface::CREATE_DIRECTORY);
+
+    // Generate a unique filename that includes the form name.
+    $timestamp = $this->time->getRequestTime();
+    $unique_id = substr(hash('sha256', $timestamp . rand()), 0, 8);
+    $sanitized_name = preg_replace('/[^a-zA-Z0-9_-]/', '_', $media_name);
+    $new_filename = $sanitized_name . '_submission_' . $unique_id . '.' . $file_extension;
+
+    // Set the destination for the new file.
+    $newDestination = $submission_directory . '/' . $new_filename;
+
+    $newFile = $this->writeFileOfSave($new_data, $newDestination, $context);
+
+    if ($newFile instanceof JsonResponse) {
+      return $newFile;
+    }
+
+    // Create a form submission entity.
+    $submission = $this->entityTypeManager()->getStorage('onlyoffice_form_submission')->create([
+      'media_id' => $media->id(),
+      'file_id' => $newFile->id(),
+    // This will be 0 for anonymous users, which is correct.
+      'uid' => $this->account->id(),
+    ]);
+
     try {
-      ['path' => $path, 'query' => $query] = OnlyofficeUrlHelper::splitFileUrl($download_url);
-      $new_data = $this->documentService->getFile($path, $query);
-    }
-    catch (\RuntimeException $e) {
-      $new_data = NULL;
-    }
-
-    if ($new_data) {
-      // Create a dedicated directory for this media's submissions.
-      $media_uuid = $media->uuid();
-      // Submissions are stored in the same file system as the form.
-      $submission_directory = StreamWrapperManager::getScheme($file->getFileUri()) . '://onlyoffice_forms/submissions/' . $media_uuid;
-      $this->fileSystem->prepareDirectory($submission_directory, FileSystemInterface::CREATE_DIRECTORY);
-
-      // Generate a unique filename that includes the form name.
-      $timestamp = $this->time->getRequestTime();
-      $unique_id = substr(hash('sha256', $timestamp . rand()), 0, 8);
-      $sanitized_name = preg_replace('/[^a-zA-Z0-9_-]/', '_', $media_name);
-      $new_filename = $sanitized_name . '_submission_' . $unique_id . '.' . $file_extension;
-
-      // Set the destination for the new file.
-      $newDestination = $submission_directory . '/' . $new_filename;
-
-      // Save the submitted form as a new file.
-      $newFile = $this->fileRepository->writeData($new_data, $newDestination);
-
-      // Create a form submission entity.
-      $submission = $this->entityTypeManager()->getStorage('onlyoffice_form_submission')->create([
-        'media_id' => $media->id(),
-        'file_id' => $newFile->id(),
-      // This will be 0 for anonymous users, which is correct.
-        'uid' => $this->account->id(),
-      ]);
       $submission->save();
-
-      // For anonymous users, also store the submission in the session.
-      if ($this->account->isAnonymous()) {
-        // Use Drupal's shared tempstore for cross-session persistence.
-        $tempstore = $this->tempstoreFactory->get('onlyoffice_form');
-
-        // Store with a unique key that includes the media ID.
-        $key = 'submission_' . $media->id() . '_' . ($body->key ?? '');
-
-        // Set with a longer expiration (default is 1 week)
-        $tempstore->set($key, TRUE);
-
-        $this->getLogger('onlyoffice_form')->debug('Stored submission in shared tempstore with key: @key', ['@key' => $key]);
-      }
-
-      $this->getLogger('onlyoffice_form')->notice('Form submission for media @type %label was successfully saved.', $context);
-      return new JsonResponse(['error' => 0], 200);
     }
-    else {
-      $this->getLogger('onlyoffice')->error('Error download file from @url.', ['@url' => $download_url]);
-      return new JsonResponse(
-        ['error' => 1, 'message' => 'Error download file from ' . $download_url],
-        400
-      );
+    catch (EntityStorageException $e) {
+      $this->getLogger('onlyoffice')->error('Failed to save the form submission for media @type %label: @message', $context + ['@message' => $e->getMessage()]);
+
+      $this->deleteFileOfFailedSave($newFile);
+
+      return new JsonResponse(['error' => 1, 'message' => 'Failed to save the form submission.'], 500);
     }
+
+    // For anonymous users, also store the submission in the session.
+    if ($this->account->isAnonymous()) {
+      // Use Drupal's shared tempstore for cross-session persistence.
+      $tempstore = $this->tempstoreFactory->get('onlyoffice_form');
+
+      // Store with a unique key that includes the media ID.
+      $key = 'submission_' . $media->id() . '_' . ($body->key ?? '');
+
+      // Set with a longer expiration (default is 1 week)
+      $tempstore->set($key, TRUE);
+
+      $this->getLogger('onlyoffice_form')->debug('Stored submission in shared tempstore with key: @key', ['@key' => $key]);
+    }
+
+    $this->getLogger('onlyoffice_form')->notice('Form submission for media @type %label was successfully saved.', $context);
+    return new JsonResponse(['error' => 0], 200);
   }
 
 }

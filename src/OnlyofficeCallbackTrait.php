@@ -21,6 +21,9 @@ namespace Drupal\onlyoffice;
  * 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+use Drupal\Core\Entity\EntityStorageException;
+use Drupal\Core\File\Exception\FileException;
+use Drupal\file\FileInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
@@ -39,6 +42,78 @@ trait OnlyofficeCallbackTrait {
     };
 
     return new JsonResponse(['error' => 0], 200);
+  }
+
+  /**
+   * Downloads the file Docs gave in the callback.
+   *
+   * Uses the document service of the controller.
+   *
+   * @return string|\Symfony\Component\HttpFoundation\JsonResponse
+   *   The file content, or the error response for Docs.
+   */
+  protected function downloadFromDocs(string $url, array $context): string|JsonResponse {
+    try {
+      ['path' => $path, 'query' => $query] = OnlyofficeUrlHelper::splitFileUrl($url);
+    }
+    catch (\UnexpectedValueException $e) {
+      $this->getLogger('onlyoffice')->error('Invalid file URL @url when saving media @type %label.', $context + ['@url' => $url]);
+      return new JsonResponse(['error' => 1, 'message' => 'Invalid file URL.'], 400);
+    }
+
+    try {
+      $data = $this->documentService->getFile($path, $query);
+    }
+    catch (\RuntimeException $e) {
+      $data = '';
+    }
+
+    if ($data === '') {
+      $this->getLogger('onlyoffice')->error('Error download file from @url.', ['@url' => $url]);
+
+      // Docs retries the callback only on 429 and 5xx, so a 4xx would lose
+      // the changes on a transient failure.
+      return new JsonResponse(['error' => 1, 'message' => 'Error download file from ' . $url], 502);
+    }
+
+    return $data;
+  }
+
+  /**
+   * Writes the file Docs gave in the callback.
+   *
+   * Uses the file repository of the controller.
+   *
+   * @return \Drupal\file\FileInterface|\Symfony\Component\HttpFoundation\JsonResponse
+   *   The new file, or the error response for Docs.
+   */
+  protected function writeFileOfSave(string $data, string $destination, array $context): FileInterface|JsonResponse {
+    try {
+      return $this->fileRepository->writeData($data, $destination);
+    }
+    catch (FileException | EntityStorageException $e) {
+      $this->getLogger('onlyoffice')->error('Failed to write the file @uri of media @type %label: @message', $context + [
+        '@uri' => $destination,
+        '@message' => $e->getMessage(),
+      ]);
+
+      return new JsonResponse(['error' => 1, 'message' => 'Failed to write the file.'], 500);
+    }
+  }
+
+  /**
+   * Deletes the file written for a save that failed afterwards.
+   */
+  protected function deleteFileOfFailedSave(FileInterface $file): void {
+    try {
+      $file->delete();
+    }
+    catch (EntityStorageException $e) {
+      $this->getLogger('onlyoffice')->error('Failed to delete the file @uri left by a failed save: @message', [
+        '@uri' => $file->getFileUri(),
+        '@message' => $e->getMessage(),
+      ]);
+    }
   }
 
 }
