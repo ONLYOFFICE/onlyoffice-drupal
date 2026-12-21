@@ -268,7 +268,7 @@ To install **free Community version**, use [Docker](https://github.com/onlyoffic
 
 To install Enterprise Edition, follow the instructions [here](https://helpcenter.onlyoffice.com/docs/installation/enterprise).
 
-Alternatively, you can opt for **ONLYOFFICE Docs Cloud** which doesn't require downloading and installation. To get ONLYOFFICE Docs Cloud, get started [here](https://www.onlyoffice.com/docs-registration).
+Alternatively, you can opt for **ONLYOFFICE Docs Connect** which doesn't require downloading and installation. To get ONLYOFFICE Docs Connect, get started [here](https://www.onlyoffice.com/signup?referer=drupal).
 
 **ONLYOFFICE Docs** packaged as Document Server:
 
