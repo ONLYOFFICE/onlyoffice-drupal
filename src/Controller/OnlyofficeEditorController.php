@@ -225,7 +225,7 @@ class OnlyofficeEditorController extends ControllerBase {
     $response->setContent($html);
 
     if (isset($build['page']['#error'])) {
-      $response->setStatusCode(404);
+      $response->setStatusCode(415);
     }
 
     return $response;
