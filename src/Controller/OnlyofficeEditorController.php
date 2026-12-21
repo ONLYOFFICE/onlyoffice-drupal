@@ -47,6 +47,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -222,6 +223,10 @@ class OnlyofficeEditorController extends ControllerBase {
     $response = new Response();
     $response->setContent($html);
 
+    if (isset($build['page']['#error'])) {
+      $response->setStatusCode(404);
+    }
+
     return $response;
   }
 
@@ -229,13 +234,22 @@ class OnlyofficeEditorController extends ControllerBase {
    * Method for generating configuration for document editor service.
    */
   private function getDocumentConfig($editorType, Media $media, $mode) {
+    $file = $media->get(OnlyofficeDocumentHelper::getSourceFieldName($media))->entity;
+
+    if (!$file) {
+      $this->getLogger('onlyoffice')->error(
+        'Media @type %label has no file.',
+        ['@type' => $media->bundle(), '%label' => $media->label()]
+      );
+      throw new NotFoundHttpException();
+    }
+
     $context = [
       '@type' => $media->bundle(),
       '%label' => $media->label(),
       'link' => OnlyofficeUrlHelper::getEditorLink($media)->toString(),
     ];
 
-    $file = $media->get(OnlyofficeDocumentHelper::getSourceFieldName($media))->entity;
     $extension = OnlyofficeDocumentHelper::getExtension($file->getFilename());
     $documentType = OnlyofficeDocumentHelper::getDocumentType($extension);
 
