@@ -15,6 +15,7 @@
 - fixed the blank editor page for an unsupported file format: it shows the error message instead
 - fixed the untranslated and mistranslated strings, and the description of the ONLYOFFICE Connector permission
 - fixed forged callbacks when the ONLYOFFICE Docs secret key is not set: a link key is accepted only by its own link, the callback acts as the user who opened the editor, and files are downloaded only from the ONLYOFFICE Docs address in the settings
+- fixed joining the editing session of a document when the ONLYOFFICE Docs secret key is not set: the document key was built from the file and its change time, and the preview on public pages revealed the key of the editor; the key is now signed with the site secret
 - the "View in ONLYOFFICE" and "Edit in ONLYOFFICE" operations pass their cacheability to Drupal 11.3 and later, so cached operation links follow the user's access to the media
 
 ## Added

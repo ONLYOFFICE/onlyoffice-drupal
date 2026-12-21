@@ -195,7 +195,7 @@ class OnlyofficePreviewFormatter extends OnlyofficeBaseFormatter {
 
     return OnlyofficeDocumentHelper::createEditorConfig(
           'embedded',
-          OnlyofficeDocumentHelper::getEditingKey($file, TRUE),
+          OnlyofficeDocumentHelper::getEditingKey($file, 'preview'),
           $file->getFilename(),
           OnlyofficeUrlHelper::getDownloadFileUrl($file),
           $file->getOwner()->getDisplayName(),
