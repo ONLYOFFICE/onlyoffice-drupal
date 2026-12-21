@@ -22,6 +22,7 @@ namespace Drupal\onlyoffice;
  */
 
 use Drupal\Core\Entity\EntityStorageException;
+use Drupal\Core\File\Exception\FileException;
 use Drupal\file\FileInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
@@ -76,6 +77,28 @@ trait OnlyofficeCallbackTrait {
     }
 
     return $data;
+  }
+
+  /**
+   * Writes the file Docs gave in the callback.
+   *
+   * Uses the file repository of the controller.
+   *
+   * @return \Drupal\file\FileInterface|\Symfony\Component\HttpFoundation\JsonResponse
+   *   The new file, or the error response for Docs.
+   */
+  protected function writeFileOfSave(string $data, string $destination, array $context): FileInterface|JsonResponse {
+    try {
+      return $this->fileRepository->writeData($data, $destination);
+    }
+    catch (FileException | EntityStorageException $e) {
+      $this->getLogger('onlyoffice')->error('Failed to write the file @uri of media @type %label: @message', $context + [
+        '@uri' => $destination,
+        '@message' => $e->getMessage(),
+      ]);
+
+      return new JsonResponse(['error' => 1, 'message' => 'Failed to write the file.'], 500);
+    }
   }
 
   /**

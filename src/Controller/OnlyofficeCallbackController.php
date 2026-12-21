@@ -26,7 +26,6 @@ use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Entity\EntityStorageException;
-use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\file\FileRepositoryInterface;
 use Drupal\media\Entity\Media;
@@ -304,12 +303,10 @@ class OnlyofficeCallbackController extends ControllerBase {
     $separator = substr($directory, -1) == '/' ? '' : '/';
     $newDestination = $directory . $separator . $file->getFilename();
 
-    try {
-      $newFile = $this->fileRepository->writeData($new_data, $newDestination);
-    }
-    catch (FileException | EntityStorageException $e) {
-      $this->getLogger('onlyoffice')->error('Failed to write the file of media @type %label: @message', $context + ['@message' => $e->getMessage()]);
-      return new JsonResponse(['error' => 1, 'message' => 'Failed to save the document.'], 500);
+    $newFile = $this->writeFileOfSave($new_data, $newDestination, $context);
+
+    if ($newFile instanceof JsonResponse) {
+      return $newFile;
     }
 
     $media->set(OnlyofficeDocumentHelper::getSourceFieldName($media), $newFile);

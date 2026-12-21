@@ -26,7 +26,6 @@ use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Entity\EntityStorageException;
-use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\StreamWrapper\StreamWrapperManager;
 use Drupal\Core\TempStore\SharedTempStoreFactory;
@@ -319,12 +318,10 @@ class OnlyofficeFormCallbackController extends ControllerBase {
     // Set the destination for the new file.
     $newDestination = $submission_directory . '/' . $new_filename;
 
-    try {
-      $newFile = $this->fileRepository->writeData($new_data, $newDestination);
-    }
-    catch (FileException | EntityStorageException $e) {
-      $this->getLogger('onlyoffice_form')->error('Failed to write the form submission for media @type %label: @message', $context + ['@message' => $e->getMessage()]);
-      return new JsonResponse(['error' => 1, 'message' => 'Failed to save the form submission.'], 500);
+    $newFile = $this->writeFileOfSave($new_data, $newDestination, $context);
+
+    if ($newFile instanceof JsonResponse) {
+      return $newFile;
     }
 
     // Create a form submission entity.
