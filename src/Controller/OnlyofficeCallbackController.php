@@ -231,7 +231,7 @@ class OnlyofficeCallbackController extends ControllerBase {
       $this->getLogger('onlyoffice')->error('The link key of media @type %label is for another version of the document.', $context);
       return new JsonResponse(
         ['error' => 1, 'message' => 'The link key is for another version of the document.'],
-        400
+        409
       );
     }
 
