@@ -130,7 +130,9 @@ class OnlyofficeDownloadController extends ControllerBase {
     }
 
     try {
-      return new BinaryFileResponse($file->getFileUri(), 200);
+      // The file is served with the access of the user in the link key, so
+      // shared caches must not keep it.
+      return new BinaryFileResponse($file->getFileUri(), 200, [], FALSE);
     }
     catch (FileNotFoundException $e) {
       $this->getLogger('onlyoffice')->error(
