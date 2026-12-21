@@ -21,6 +21,8 @@ namespace Drupal\onlyoffice;
  * 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+use Drupal\Component\Utility\Crypt;
+use Drupal\file\FileInterface;
 use Drupal\media\Entity\Media;
 use Firebase\JWT\JWT;
 
@@ -30,16 +32,17 @@ use Firebase\JWT\JWT;
 class OnlyofficeDocumentHelper {
 
   /**
-   * Generates a unique document key.
+   * Generates the document key of the file revision.
+   *
+   * Without the Docs secret, Docs opens the editing session of any key it is
+   * given, so the key is signed with the site secret and can't be computed
+   * from the file. The scope separates the sessions of the same revision, for
+   * example the preview, which must not reveal the key of the editor.
    */
-  public static function getEditingKey($file, $preview = FALSE) {
-    $key = $file->uuid() . "_" . base64_encode($file->getChangedTime());
+  public static function getEditingKey(FileInterface $file, string ...$scope): string {
+    $parts = ['onlyoffice.document_key', $file->uuid(), (string) $file->getChangedTime(), ...$scope];
 
-    if ($preview) {
-      $key = $key . "_preview";
-    }
-
-    return $key;
+    return Crypt::hmacBase64(json_encode($parts), OnlyofficeUrlHelper::getSecret());
   }
 
   /**

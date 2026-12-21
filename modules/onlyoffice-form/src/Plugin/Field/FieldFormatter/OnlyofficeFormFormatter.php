@@ -330,12 +330,10 @@ class OnlyofficeFormFormatter extends FormatterBase {
           continue;
         }
 
-        // Generate document key here.
-        $documentKey = $file->uuid() . "_" . base64_encode($file->getChangedTime());
         $current_user = $this->currentUser;
 
         if ($current_user->id()) {
-          $documentKey .= "_" . $current_user->id();
+          $documentKey = OnlyofficeDocumentHelper::getEditingKey($file, 'form', 'user', (string) $current_user->id());
         }
         else {
           // For anonymous users, use a unique identifier stored in the session.
@@ -345,7 +343,7 @@ class OnlyofficeFormFormatter extends FormatterBase {
             $session->set('onlyoffice.guest.id', $uuid_generator->generate());
           }
           $guest_id = $session->get('onlyoffice.guest.id');
-          $documentKey .= "_guest_" . $guest_id;
+          $documentKey = OnlyofficeDocumentHelper::getEditingKey($file, 'form', 'guest', $guest_id);
         }
 
         // Check if we should hide this form after submission.

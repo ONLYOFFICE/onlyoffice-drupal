@@ -251,7 +251,7 @@ class OnlyofficeUrlHelper {
       $payload['exp'] = \Drupal::time()->getRequestTime() + $lifetime;
     }
 
-    return JWT::encode($payload, static::getLinkSecret(), 'HS256');
+    return JWT::encode($payload, static::getSecret(), 'HS256');
   }
 
   /**
@@ -259,7 +259,7 @@ class OnlyofficeUrlHelper {
    */
   public static function decodeLinkToken(string $route, $token) {
     try {
-      $payload = JWT::decode((string) $token, new Key(static::getLinkSecret(), 'HS256'));
+      $payload = JWT::decode((string) $token, new Key(static::getSecret(), 'HS256'));
     }
     catch (\Throwable $e) {
       return FALSE;
@@ -273,9 +273,9 @@ class OnlyofficeUrlHelper {
   }
 
   /**
-   * Return the secret for signing the links.
+   * Return the secret for signing the links and the document keys.
    */
-  private static function getLinkSecret() {
+  public static function getSecret() {
     return Settings::getHashSalt() . \Drupal::service('private_key')->get();
   }
 
