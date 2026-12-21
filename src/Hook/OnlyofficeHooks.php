@@ -22,6 +22,7 @@ namespace Drupal\onlyoffice\Hook;
  */
 
 use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -148,7 +149,7 @@ class OnlyofficeHooks {
    * Implements hook_entity_operation().
    */
   #[Hook('entity_operation')]
-  public function entityOperation(EntityInterface $entity): array {
+  public function entityOperation(EntityInterface $entity, ?CacheableMetadata $cacheability = NULL): array {
     try {
       if ($entity->getEntityTypeId() !== 'media') {
         return [];
@@ -168,6 +169,7 @@ class OnlyofficeHooks {
         if (!$media) {
           return [];
         }
+        $cacheability?->addCacheableDependency($media);
       }
       catch (\Exception $e) {
         $this->logger->error('Failed to load media entity: @message', ['@message' => $e->getMessage()]);
@@ -191,7 +193,9 @@ class OnlyofficeHooks {
       }
 
       $account = $this->currentUser->getAccount();
-      if (!$media->access('view', $account)) {
+      $view_access = $media->access('view', $account, TRUE);
+      $cacheability?->addCacheableDependency($view_access);
+      if (!$view_access->isAllowed()) {
         return [];
       }
 
@@ -207,6 +211,7 @@ class OnlyofficeHooks {
         if (!$file) {
           return [];
         }
+        $cacheability?->addCacheableDependency($file);
 
         $extension = OnlyofficeDocumentHelper::getExtension($file->getFilename());
 
@@ -216,8 +221,12 @@ class OnlyofficeHooks {
 
         $title = $this->t('View in ONLYOFFICE');
 
-        if (OnlyofficeDocumentHelper::isEditable($media) && $media->access('update', $account)) {
-          $title = $this->t('Edit in ONLYOFFICE');
+        if (OnlyofficeDocumentHelper::isEditable($media)) {
+          $update_access = $media->access('update', $account, TRUE);
+          $cacheability?->addCacheableDependency($update_access);
+          if ($update_access->isAllowed()) {
+            $title = $this->t('Edit in ONLYOFFICE');
+          }
         }
 
         return [

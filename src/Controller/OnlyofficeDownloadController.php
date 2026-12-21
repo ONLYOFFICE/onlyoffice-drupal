@@ -27,7 +27,6 @@ use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\onlyoffice\OnlyofficeAppConfig;
 use Drupal\onlyoffice\OnlyofficeDocumentHelper;
 use Drupal\onlyoffice\OnlyofficeUrlHelper;
-use Drupal\user\UserStorageInterface;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -49,26 +48,15 @@ class OnlyofficeDownloadController extends ControllerBase {
   protected $entityRepository;
 
   /**
-   * The user storage.
-   *
-   * @var \Drupal\user\UserStorageInterface
-   */
-  protected $userStorage;
-
-  /**
    * Constructs a OnlyofficeCallbackController object.
    *
    * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
    *   The entity repository.
-   * @param \Drupal\user\UserStorageInterface $user_storage
-   *   The user storage.
    */
   public function __construct(
     EntityRepositoryInterface $entity_repository,
-    UserStorageInterface $user_storage,
   ) {
     $this->entityRepository = $entity_repository;
-    $this->userStorage = $user_storage;
   }
 
   /**
@@ -77,7 +65,6 @@ class OnlyofficeDownloadController extends ControllerBase {
   public static function create(ContainerInterface $container) {
     return new static(
           $container->get('entity.repository'),
-          $container->get('entity_type.manager')->getStorage('user')
       );
   }
 
@@ -111,7 +98,7 @@ class OnlyofficeDownloadController extends ControllerBase {
       );
     }
 
-    $account = $this->userStorage->load($userId);
+    $account = $this->entityTypeManager()->getStorage('user')->load($userId);
     $this->currentUser()->setAccount($account);
 
     /** @var \Drupal\file\Entity\File $file */
