@@ -229,12 +229,18 @@ class OnlyofficeEditorController extends ControllerBase {
 
     // With content moderation, a draft can follow the published revision.
     // Edit the draft, as the media edit form does, so that saving does not
-    // leave it behind.
+    // leave it behind. A user who cannot both view and edit the draft gets
+    // the published revision for viewing only: a save of it would be refused.
     if ($mode !== 'view') {
       $latest = $this->entityRepository->getActive('media', $media->id());
 
-      if ($latest->access('update')) {
-        $media = $latest;
+      if ($latest->getRevisionId() != $media->getRevisionId()) {
+        if ($latest->access('view') && $latest->access('update')) {
+          $media = $latest;
+        }
+        else {
+          $mode = 'view';
+        }
       }
     }
 
