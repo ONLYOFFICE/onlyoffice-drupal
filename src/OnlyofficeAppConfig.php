@@ -160,4 +160,14 @@ class OnlyofficeAppConfig {
     return $header ? $header : "Authorization";
   }
 
+  /**
+   * Check that the token from Docs was not issued for another request.
+   *
+   * Docs names the request in the operation claim since version 10.0, so a
+   * token without the claim is accepted.
+   */
+  public static function isTokenForOperation(object $claims, string $operation): bool {
+    return !property_exists($claims, 'operation') || $claims->operation === $operation;
+  }
+
 }

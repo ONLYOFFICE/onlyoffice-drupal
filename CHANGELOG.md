@@ -23,6 +23,7 @@
 - fixed editing media under content moderation: the editor opened the published revision, and saving it left a newer draft behind; a user who can view and edit the draft now edits it, and saving keeps it a draft; other users get the published revision for viewing only
 - fixed the editor config on the editor page and the form submission page not escaped for HTML: a file name with `<!--<script` broke the page script
 - fixed the download for ONLYOFFICE Docs answering 500 when the user who opened the editor has been deleted: the file is downloaded with the access of an anonymous user
+- the callback and the download for ONLYOFFICE Docs refuse a token that ONLYOFFICE Docs issued for another request, and the requests to ONLYOFFICE Docs name the request in their token, as ONLYOFFICE Docs 10.0 requires when its token purpose check is strict
 - fixed the file left in the file system, and the error page returned to ONLYOFFICE Docs, when saving the media or the form submission fails
 - the "View in ONLYOFFICE" and "Edit in ONLYOFFICE" operations pass their cacheability to Drupal 11.3 and later, so cached operation links follow the user's access to the media
 

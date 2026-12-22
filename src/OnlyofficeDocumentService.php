@@ -174,7 +174,7 @@ class OnlyofficeDocumentService {
       $url .= '?shardkey=' . rawurlencode($command['key']);
     }
 
-    $data = json_decode($this->request('POST', $url, $this->buildJsonOptions($command)), TRUE);
+    $data = json_decode($this->request('POST', $url, $this->buildJsonOptions($command, 'command')), TRUE);
 
     if (!\is_array($data)) {
       throw new \RuntimeException(self::ERROR_MESSAGE);
@@ -216,7 +216,7 @@ class OnlyofficeDocumentService {
       'key' => $key,
     ];
 
-    $options = $this->buildJsonOptions($body);
+    $options = $this->buildJsonOptions($body, 'converter');
     $options['timeout'] = self::CONVERT_TIMEOUT;
 
     $data = json_decode($this->request('POST', $url, $options), TRUE);
@@ -269,8 +269,12 @@ class OnlyofficeDocumentService {
 
   /**
    * Build options of the JSON request, signed when the secret is set.
+   *
+   * The operation claim names the address the token is for. Docs requires it
+   * since version 10.0 when its token purpose check is strict, and older
+   * versions ignore it.
    */
-  protected function buildJsonOptions(array $data): array {
+  protected function buildJsonOptions(array $data, string $operation): array {
     $options = [
       'headers' => [
         'Content-Type' => 'application/json',
@@ -284,11 +288,12 @@ class OnlyofficeDocumentService {
       $iat = time();
       $exp = $iat + self::JWT_EXPIRATION;
 
-      $headerToken = JWT::encode(['payload' => $data, 'iat' => $iat, 'exp' => $exp], $secret, 'HS256');
+      $headerToken = JWT::encode(['payload' => $data, 'operation' => $operation, 'iat' => $iat, 'exp' => $exp], $secret, 'HS256');
       $options['headers'][OnlyofficeAppConfig::getJwtHeader()] = 'Bearer ' . $headerToken;
 
       $data['iat'] = $iat;
       $data['exp'] = $exp;
+      $data['operation'] = $operation;
       $data['token'] = JWT::encode($data, $secret, 'HS256');
     }
 

@@ -170,6 +170,10 @@ class OnlyofficeCallbackController extends ControllerBase {
       try {
         $bodyFromToken = JWT::decode($token, new Key($this->config('onlyoffice.settings')->get('doc_server_jwt'), 'HS256'));
 
+        if (!OnlyofficeAppConfig::isTokenForOperation($bodyFromToken, 'callback')) {
+          throw new \UnexpectedValueException('The token is for another request.');
+        }
+
         $body = $inBody ? $bodyFromToken : ($bodyFromToken->payload ?? NULL);
 
         if (!is_object($body)) {

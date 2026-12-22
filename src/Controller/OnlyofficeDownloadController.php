@@ -193,7 +193,11 @@ class OnlyofficeDownloadController extends ControllerBase {
       }
 
       try {
-        JWT::decode($token, new Key($this->config('onlyoffice.settings')->get('doc_server_jwt'), 'HS256'));
+        $claims = JWT::decode($token, new Key($this->config('onlyoffice.settings')->get('doc_server_jwt'), 'HS256'));
+
+        if (!OnlyofficeAppConfig::isTokenForOperation($claims, 'download')) {
+          throw new \UnexpectedValueException('The token is for another request.');
+        }
       }
       catch (\Exception $e) {
         $this->getLogger('onlyoffice')->error('Invalid request token.');
