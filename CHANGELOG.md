@@ -38,6 +38,7 @@
 - plugins, macros and document protection settings
 - editor customization settings: chat, compact header, feedback, help and theme
 - setting to disable certificate verification of ONLYOFFICE Docs
+- templates of new documents in more languages, and separate templates for Norwegian Bokmål and Nynorsk
 - support for firebase/php-jwt 7
 - status report warning about a short ONLYOFFICE Docs secret key
 - status report warning when submitted forms are stored in the public file system

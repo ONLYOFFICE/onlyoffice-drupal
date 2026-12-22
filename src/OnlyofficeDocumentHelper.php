@@ -92,8 +92,6 @@ class OnlyofficeDocumentHelper {
     $aliases = [
       'zh-hans' => 'zh',
       'zh-hant' => 'zh-tw',
-      'nb' => 'no',
-      'nn' => 'no',
       // Drupal's Serbian is Cyrillic; the "sr" templates are Latin.
       'sr' => 'sr-cyrl-rs',
       'sr-cyrl' => 'sr-cyrl-rs',
