@@ -1,6 +1,6 @@
 # Change Log
 
-## [Unreleased]
+## 4.0.0
 ## Changed
 - minimum supported drupal version is 10.3
 - minimum supported ONLYOFFICE Docs version is 8.3
