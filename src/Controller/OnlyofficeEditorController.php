@@ -27,6 +27,7 @@ use Drupal\Component\Serialization\Json;
 use Drupal\Component\Utility\Bytes;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Datetime\DateFormatterInterface;
+use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\Extension\ModuleExtensionList;
 use Drupal\Core\File\Event\FileUploadSanitizeNameEvent;
@@ -128,6 +129,13 @@ class OnlyofficeEditorController extends ControllerBase {
   protected $time;
 
   /**
+   * The entity repository.
+   *
+   * @var \Drupal\Core\Entity\EntityRepositoryInterface
+   */
+  protected $entityRepository;
+
+  /**
    * Constructs an OnlyofficeEditorController object.
    *
    * @param \Drupal\Core\Render\RendererInterface $renderer
@@ -150,6 +158,8 @@ class OnlyofficeEditorController extends ControllerBase {
    *   The event dispatcher.
    * @param \Drupal\Component\Datetime\TimeInterface $time
    *   The time service.
+   * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
+   *   The entity repository.
    */
   public function __construct(
     RendererInterface $renderer,
@@ -162,6 +172,7 @@ class OnlyofficeEditorController extends ControllerBase {
     FileRepositoryInterface $file_repository,
     EventDispatcherInterface $event_dispatcher,
     TimeInterface $time,
+    EntityRepositoryInterface $entity_repository,
   ) {
     $this->renderer = $renderer;
     $this->documentHelper = $document_helper;
@@ -173,6 +184,7 @@ class OnlyofficeEditorController extends ControllerBase {
     $this->fileRepository = $file_repository;
     $this->eventDispatcher = $event_dispatcher;
     $this->time = $time;
+    $this->entityRepository = $entity_repository;
   }
 
   /**
@@ -189,7 +201,8 @@ class OnlyofficeEditorController extends ControllerBase {
           $container->get('onlyoffice.document_service'),
           $container->get('file.repository'),
           $container->get('event_dispatcher'),
-          $container->get('datetime.time')
+          $container->get('datetime.time'),
+          $container->get('entity.repository')
       );
   }
 
@@ -213,6 +226,23 @@ class OnlyofficeEditorController extends ControllerBase {
     }
 
     $mode = $request->query->get('mode', 'edit');
+
+    // With content moderation, a draft can follow the published revision.
+    // Edit the draft, as the media edit form does, so that saving does not
+    // leave it behind. A user who cannot both view and edit the draft gets
+    // the published revision for viewing only: a save of it would be refused.
+    if ($mode !== 'view') {
+      $latest = $this->entityRepository->getActive('media', $media->id());
+
+      if ($latest->getRevisionId() != $media->getRevisionId()) {
+        if ($latest->access('view') && $latest->access('update')) {
+          $media = $latest;
+        }
+        else {
+          $mode = 'view';
+        }
+      }
+    }
 
     $build = [
       'page' => $this->getDocumentConfig($editorType, $media, $mode),

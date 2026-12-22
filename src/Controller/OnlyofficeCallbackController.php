@@ -219,6 +219,10 @@ class OnlyofficeCallbackController extends ControllerBase {
       );
     }
 
+    // The editor opens the latest revision for editing: see
+    // OnlyofficeEditorController::editor().
+    $media = $this->entityRepository->getActive('media', $media->id());
+
     $context = [
       '@type' => $media->bundle(),
       '%label' => $media->label(),
